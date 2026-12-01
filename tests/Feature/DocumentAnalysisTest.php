@@ -47,6 +47,16 @@ test('analysis returns normalized barcode and usage from a mocked response', fun
     $this->assertDatabaseCount('documents', 0);
 });
 
+test('analysis keeps two-letter barcodes and drops ones that are too long', function (string $fromModel, ?string $expected) {
+    fakeAnalysis(['barcode' => $fromModel, 'source_name' => 'Test Sender']);
+    $this->actingAs($this->records)->postJson(route('documents.analyze'), ['extracted_text' => 'Sender: Test Sender'])
+        ->assertOk()->assertJsonPath('barcode', $expected);
+})->with([
+    'old DTS purchase order' => ['PR00048132', 'PR00048132'],
+    'two letters, short' => ['pr-48132', 'PR00048132'],
+    'eleven characters' => ['C0031966877', null],
+]);
+
 test('analysis sends only OCR text with a strict schema and the configured model', function () {
     config(['services.intake_ai.model' => 'gpt-test-model']);
     $fake = OpenAI::fake([CreateResponse::fake([

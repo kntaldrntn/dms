@@ -102,7 +102,7 @@ class DocumentIntakeAnalyzer
         An attached Referral/Action/Routing Slip page is reduced to its From/Subject lines. It is NOT the document and its signer (the City Administrator) is never the source; its "From:" line names the document's sender, so use it to confirm or repair the sender's name.
 
         Fields:
-        - barcode: the stamped tracking number, one letter then digits (e.g. C003192314). Fix obvious OCR mix-ups (O->0, I->1). Null if not found.
+        - barcode: the stamped tracking number, one or two letters then digits, 10 characters (e.g. C003192314, PR00048132). Fix obvious OCR mix-ups (O->0, I->1). Null if not found.
         - source_name: the AUTHOR of the main document: the name printed right under the closing ("Respectfully yours", "Very truly yours", "Sincerely") or the main signature block, usually on the last page above the position title, or a "From:" line. Keep printed titles (Atty., Dr., Engr., Hon.). Never: the addressee (To/Thru/Attn/Dear); a person only mentioned in the body (e.g. "upon the instruction of the City Mayor"); an endorser after "Noted:" or "Approved:". OCR often garbles signature names (e.g. "JUNALYNF. P. AYAN" next to a slip line "From: JUNALYN PANGAYAN" is "Junalyn F. Pangayan"): repair it from the same person's name elsewhere in the text, drop stray punctuation, keep degree suffixes out; never invent letters that appear nowhere. Null if there is no sender evidence.
         - source_type: "Internal" if the author signs for an office of this city government, else "External" (schools, agencies, companies, citizens).
         - source_location: the id of the author's city office when Internal, else null.
@@ -215,18 +215,21 @@ class DocumentIntakeAnalyzer
         return $result;
     }
 
-    /** Barcodes are one letter and nine digits; the model sometimes drops the zero padding. */
+    /**
+     * Barcodes are 10 characters: one or two letters, then digits (C003192314; the old DTS's PR00048132). The model
+     * sometimes drops the zero padding. The browser reads the sticker itself first; this is the fallback.
+     */
     private function barcode(mixed $barcode): ?string
     {
         if (! is_string($barcode)) {
             return null;
         }
         $clean = preg_replace('/[-\s]/', '', $barcode);
-        if (! preg_match('/^([A-Z])([0-9]{1,9})$/i', $clean, $matches)) {
+        if (! preg_match('/^([A-Z]{1,2})([0-9]{1,9})$/i', $clean, $matches) || strlen($matches[1].$matches[2]) > 10) {
             return null;
         }
 
-        return strtoupper($matches[1]).str_pad($matches[2], 9, '0', STR_PAD_LEFT);
+        return strtoupper($matches[1]).str_pad($matches[2], 10 - strlen($matches[1]), '0', STR_PAD_LEFT);
     }
 
     private function routingSuggestions(mixed $suggestions, array $activeOfficeIds, array $excludedOfficeIds): array
