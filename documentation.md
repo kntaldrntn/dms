@@ -320,6 +320,15 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
 
 ## 10. Change log
 
+### 2026-12-01 — Archive: collapsible "More filters" (Claude Code, uncommitted)
+
+- `resources/js/pages/archive/Index.vue`: Keyword, Status, Search, More filters and Clear stay in one row. Office, the
+  four type/method dropdowns, Source and Received From/To slide open under "More filters" (grid-row animation, off with
+  reduced motion; `inert` while closed; `aria-expanded`/`aria-controls`). The button shows how many hidden filters
+  are in use. The panel starts open when one is in use (e.g. a bookmarked link) or when one of its fields has an error.
+  It does not remember open/closed between visits (by choice: the page starts compact).
+- Checks: ESLint ✅, Prettier ✅, `npm run build` ✅, `ArchiveSearchTest` 4 passed. Not browser-tested.
+
 ### 2026-12-01 — Delinquency tag modal matches the other pages (Claude Code, uncommitted)
 
 - `resources/js/pages/delinquency/Index.vue`: the ADM tag dialog used the shadcn `Dialog`; it now uses the same modal as

@@ -3,8 +3,8 @@ import InputError from '@/components/InputError.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Eye, Lock, RotateCcw, Search } from 'lucide-vue-next';
-import { computed, reactive, ref } from 'vue';
+import { ChevronDown, Eye, Lock, RotateCcw, Search, SlidersHorizontal } from 'lucide-vue-next';
+import { computed, reactive, ref, watch } from 'vue';
 
 interface Option {
     id: number;
@@ -88,6 +88,25 @@ const errors = computed(() => (page.props.errors ?? {}) as Record<string, string
 
 const activeFilterCount = computed(() => Object.keys(props.filters).length);
 
+// Keyword and Status stay in view; the rest sit behind "More filters" so the page starts compact.
+const MORE_FILTERS: Array<keyof Filters> = [
+    'office_id',
+    'document_type_id',
+    'transaction_type_id',
+    'classification_id',
+    'delivery_method_id',
+    'source_type',
+    'from',
+    'to',
+];
+const hiddenFilterCount = computed(() => MORE_FILTERS.filter((key) => key in props.filters).length);
+// Start open when a hidden filter is already in use (e.g. a bookmarked link), so nothing narrows the list unseen.
+const showMore = ref(hiddenFilterCount.value > 0);
+// A rejected hidden field (e.g. a reversed date range) must be visible to show its error.
+watch(errors, (current) => {
+    if (MORE_FILTERS.some((key) => current[key])) showMore.value = true;
+});
+
 const visit = (query: Record<string, string | number>) => {
     router.get(route('archive.index'), query, {
         preserveState: true,
@@ -149,8 +168,8 @@ const labelClass = 'mb-1 block text-xs font-semibold uppercase tracking-wide tex
                 aria-label="Search the archive"
                 @submit.prevent="search"
             >
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div class="sm:col-span-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-start">
+                    <div class="sm:col-span-2 lg:col-span-1">
                         <label for="archive-keyword" :class="labelClass">Keyword</label>
                         <div class="relative">
                             <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
@@ -175,75 +194,7 @@ const labelClass = 'mb-1 block text-xs font-semibold uppercase tracking-wide tex
                         </select>
                     </div>
 
-                    <div>
-                        <label for="archive-office" :class="labelClass">Office</label>
-                        <select id="archive-office" v-model="form.office_id" :class="fieldClass">
-                            <option value="">All</option>
-                            <option v-for="office in options.offices" :key="office.id" :value="String(office.id)">
-                                {{ office.code }} — {{ office.name }}
-                            </option>
-                        </select>
-                        <InputError class="mt-1 text-xs" :message="errors.office_id" />
-                    </div>
-
-                    <div>
-                        <label for="archive-document-type" :class="labelClass">Document Type</label>
-                        <select id="archive-document-type" v-model="form.document_type_id" :class="fieldClass">
-                            <option value="">All</option>
-                            <option v-for="option in options.documentTypes" :key="option.id" :value="String(option.id)">{{ option.name }}</option>
-                        </select>
-                        <InputError class="mt-1 text-xs" :message="errors.document_type_id" />
-                    </div>
-
-                    <div>
-                        <label for="archive-transaction-type" :class="labelClass">Transaction Type</label>
-                        <select id="archive-transaction-type" v-model="form.transaction_type_id" :class="fieldClass">
-                            <option value="">All</option>
-                            <option v-for="option in options.transactionTypes" :key="option.id" :value="String(option.id)">{{ option.name }}</option>
-                        </select>
-                        <InputError class="mt-1 text-xs" :message="errors.transaction_type_id" />
-                    </div>
-
-                    <div>
-                        <label for="archive-classification" :class="labelClass">Classification</label>
-                        <select id="archive-classification" v-model="form.classification_id" :class="fieldClass">
-                            <option value="">All</option>
-                            <option v-for="option in options.classifications" :key="option.id" :value="String(option.id)">{{ option.name }}</option>
-                        </select>
-                        <InputError class="mt-1 text-xs" :message="errors.classification_id" />
-                    </div>
-
-                    <div>
-                        <label for="archive-delivery-method" :class="labelClass">Delivery Method</label>
-                        <select id="archive-delivery-method" v-model="form.delivery_method_id" :class="fieldClass">
-                            <option value="">All</option>
-                            <option v-for="option in options.deliveryMethods" :key="option.id" :value="String(option.id)">{{ option.name }}</option>
-                        </select>
-                        <InputError class="mt-1 text-xs" :message="errors.delivery_method_id" />
-                    </div>
-
-                    <div>
-                        <label for="archive-source-type" :class="labelClass">Source</label>
-                        <select id="archive-source-type" v-model="form.source_type" :class="fieldClass">
-                            <option value="">All</option>
-                            <option value="Internal">Internal</option>
-                            <option value="External">External</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="archive-from" :class="labelClass">Received From</label>
-                        <input id="archive-from" v-model="form.from" type="date" :class="fieldClass" />
-                        <InputError class="mt-1 text-xs" :message="errors.from" />
-                    </div>
-
-                    <div>
-                        <label for="archive-to" :class="labelClass">Received To</label>
-                        <input id="archive-to" v-model="form.to" type="date" :min="form.from || undefined" :class="fieldClass" />
-                        <InputError class="mt-1 text-xs" :message="errors.to" />
-                    </div>
-
-                    <div class="flex items-end gap-2 sm:col-span-2">
+                    <div class="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-1 lg:self-end">
                         <button
                             type="submit"
                             :disabled="searching"
@@ -251,6 +202,33 @@ const labelClass = 'mb-1 block text-xs font-semibold uppercase tracking-wide tex
                         >
                             <Search class="h-4 w-4" aria-hidden="true" />
                             {{ searching ? 'Searching…' : 'Search' }}
+                        </button>
+                        <button
+                            type="button"
+                            :aria-expanded="showMore"
+                            aria-controls="archive-more-filters"
+                            class="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                            :class="
+                                hiddenFilterCount > 0
+                                    ? 'border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50'
+                                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                            "
+                            @click="showMore = !showMore"
+                        >
+                            <SlidersHorizontal class="h-4 w-4" aria-hidden="true" />
+                            More filters
+                            <span
+                                v-if="hiddenFilterCount > 0"
+                                class="rounded-full bg-emerald-600 px-1.5 text-xs font-semibold text-white"
+                                :aria-label="`${hiddenFilterCount} in use`"
+                            >
+                                {{ hiddenFilterCount }}
+                            </span>
+                            <ChevronDown
+                                class="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none"
+                                :class="{ 'rotate-180': showMore }"
+                                aria-hidden="true"
+                            />
                         </button>
                         <button
                             v-if="activeFilterCount > 0"
@@ -261,6 +239,95 @@ const labelClass = 'mb-1 block text-xs font-semibold uppercase tracking-wide tex
                             <RotateCcw class="h-4 w-4" aria-hidden="true" />
                             Clear filters
                         </button>
+                    </div>
+                </div>
+
+                <!-- Slides open by animating the grid row from 0fr to 1fr (no fixed height). `inert` keeps the
+                     closed fields out of the Tab order and away from screen readers. -->
+                <div
+                    id="archive-more-filters"
+                    class="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
+                    :class="showMore ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+                    :inert="!showMore || undefined"
+                >
+                    <div class="overflow-hidden">
+                        <div class="mt-4 grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <div>
+                                <label for="archive-office" :class="labelClass">Office</label>
+                                <select id="archive-office" v-model="form.office_id" :class="fieldClass">
+                                    <option value="">All</option>
+                                    <option v-for="office in options.offices" :key="office.id" :value="String(office.id)">
+                                        {{ office.code }} — {{ office.name }}
+                                    </option>
+                                </select>
+                                <InputError class="mt-1 text-xs" :message="errors.office_id" />
+                            </div>
+
+                            <div>
+                                <label for="archive-document-type" :class="labelClass">Document Type</label>
+                                <select id="archive-document-type" v-model="form.document_type_id" :class="fieldClass">
+                                    <option value="">All</option>
+                                    <option v-for="option in options.documentTypes" :key="option.id" :value="String(option.id)">
+                                        {{ option.name }}
+                                    </option>
+                                </select>
+                                <InputError class="mt-1 text-xs" :message="errors.document_type_id" />
+                            </div>
+
+                            <div>
+                                <label for="archive-transaction-type" :class="labelClass">Transaction Type</label>
+                                <select id="archive-transaction-type" v-model="form.transaction_type_id" :class="fieldClass">
+                                    <option value="">All</option>
+                                    <option v-for="option in options.transactionTypes" :key="option.id" :value="String(option.id)">
+                                        {{ option.name }}
+                                    </option>
+                                </select>
+                                <InputError class="mt-1 text-xs" :message="errors.transaction_type_id" />
+                            </div>
+
+                            <div>
+                                <label for="archive-classification" :class="labelClass">Classification</label>
+                                <select id="archive-classification" v-model="form.classification_id" :class="fieldClass">
+                                    <option value="">All</option>
+                                    <option v-for="option in options.classifications" :key="option.id" :value="String(option.id)">
+                                        {{ option.name }}
+                                    </option>
+                                </select>
+                                <InputError class="mt-1 text-xs" :message="errors.classification_id" />
+                            </div>
+
+                            <div>
+                                <label for="archive-delivery-method" :class="labelClass">Delivery Method</label>
+                                <select id="archive-delivery-method" v-model="form.delivery_method_id" :class="fieldClass">
+                                    <option value="">All</option>
+                                    <option v-for="option in options.deliveryMethods" :key="option.id" :value="String(option.id)">
+                                        {{ option.name }}
+                                    </option>
+                                </select>
+                                <InputError class="mt-1 text-xs" :message="errors.delivery_method_id" />
+                            </div>
+
+                            <div>
+                                <label for="archive-source-type" :class="labelClass">Source</label>
+                                <select id="archive-source-type" v-model="form.source_type" :class="fieldClass">
+                                    <option value="">All</option>
+                                    <option value="Internal">Internal</option>
+                                    <option value="External">External</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="archive-from" :class="labelClass">Received From</label>
+                                <input id="archive-from" v-model="form.from" type="date" :class="fieldClass" />
+                                <InputError class="mt-1 text-xs" :message="errors.from" />
+                            </div>
+
+                            <div>
+                                <label for="archive-to" :class="labelClass">Received To</label>
+                                <input id="archive-to" v-model="form.to" type="date" :min="form.from || undefined" :class="fieldClass" />
+                                <InputError class="mt-1 text-xs" :message="errors.to" />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </form>
