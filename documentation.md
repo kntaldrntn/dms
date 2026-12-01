@@ -338,7 +338,8 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
   fails on the old code, passes now), `OcmStampPlacementTest` (oversized AI area shrunk). Full suite **258 passed
   (2837 assertions)**; Pint ✅.
 - **Open:** C003196677's signed PDF stays as it is (approval done; trails are never rewritten). Approve a new test
-  document to see the stamp. Not yet re-tried with the real certificate after the fix.
+  document to see the stamp. **Verified 2026-12-01 by the user** with the mayor's real certificate: the new approval
+  shows the stamp; checked here: "Digitally Signed" on page 2, signature widget on the stamp (not 0x0), `/ByteRange` present.
 
 ### 2026-12-01 — AI fill: tracking barcode read from the sticker's printed number (Claude Code, uncommitted)
 
