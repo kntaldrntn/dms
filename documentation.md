@@ -322,6 +322,17 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
 
 ## 10. Change log
 
+### 2026-12-01 — White screen on every page: `ASSET_URL` pointed at `/public` (Claude Code, `.env` + rebuild only)
+
+- **Symptom:** every page blank. The HTML loaded, but CSS/JS were requested from `http://192.168.4.33:8000/public/build/...`
+  (404). Under `php artisan serve` the web root is already `public/`, so the files are at `/build/...`.
+- **Cause:** `.env` had `ASSET_URL` and `VITE_ASSET_URL` set to `http://192.168.4.33:8000/public` ("used for hosting").
+  Hidden while the Vite dev server ran (pages then load from Vite) and possibly by a cached config until
+  `config:clear` on 2026-12-01. The last `npm run build` also baked that base into `app-*.js`.
+- **Fix:** both values blanked (old values kept as `# Was:` comments in `.env`; blank = `APP_URL`), `config:clear`,
+  `npm run build`. Verified in the built-in browser: the sign-in page renders and every asset request returns 200.
+- **For hosting later:** set `ASSET_URL` only when the site really lives under a sub-path, then rebuild.
+
 ### 2026-12-01 — Paperless switched on locally for a City Mayor PNPKI trial (Claude Code, `.env` only)
 
 - **Why:** the user wants the paperless route working; only the City Mayor's PNPKI certificate is available.
