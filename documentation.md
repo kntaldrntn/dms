@@ -152,19 +152,21 @@ in-app preview `.claude/launch.json` (`dms-local`) serves on 127.0.0.1:8001.
 ⚠️ `npm run lint` = `eslint . --fix` and `npm run format` = `prettier --write`; both modify files. CI
 (`.github/workflows/lint.yml`) runs Pint/format/lint in **fix** mode, so it does not fail on style.
 
-## 5. Current status (2026-10-30)
+## 5. Current status (2026-12-01)
 
-- Branch `main`, in sync with `origin/main` at `69ff0f8`. **Uncommitted (all of 2026-10-30, see §10):** Email
-  Settings `.env` password fallback; client tracking (tracking-code email, `/track`, Guest tab, status-change emails
-  removed, migration `2026_10_30_000000_drop_client_notified_status_from_documents_table`); documentation refresh;
-  dashboard scoped to the own department for Workstation staff; category change limited to Records/Sys
-  Admin/Supervisory; Edit/Route buttons shown only where allowed; intake requires a destination; city seal in emails.
-  The user's own uncommitted `package-lock.json` and `vite.config.ts` changes are untouched.
-- Migrations: all applied locally (`migrate:status`, 2026-10-30). Other environments need everything from
-  `2026_10_21_*` onward, in order.
-- Fresh-data reset **done** (2026-10-30, by the user). The local database then held 1 test document (C003192158,
-  routed through OCM to CBO and Completed by the end of the day) and the `mail_settings` table is empty (the `.env`
-  SMTP account is in use).
+- Branch `main`, in sync with `origin/main` at `67bb4d9`; nothing uncommitted. Every change-log entry in §10 up to
+  2026-12-01 is committed (some older entries still say "uncommitted" from when they were written).
+- Tests (2026-12-01): Pest **253 passed (2825 assertions)**.
+- Migrations: all applied locally, none pending (`migrate:status`, 2026-12-01; latest
+  `2026_11_26_000000_store_utc_timestamps_in_manila_time`). Other environments need every migration from
+  `2026_10_21_*` onward, in order; the 2026-11-26 one converts stored UTC timestamps to Manila time, so run it once.
+- Built since the user's last browser check (2026-10-30) and **not yet browser-tested**: FGD Phase 5 (delinquency
+  tags, delays by office, Excel reports), sidebar badges and office card, dashboard polish, User Management office
+  rules, header clock and account menu, vue-sonner toasts, light mode only, page titles removed, Archive search page
+  (with collapsible filters), restyled delinquency tag modal, Manila-time timestamps.
+- Held by the user: dashboard layout redesign; "Administration" grouping in the sidebar; "?" help tooltips for the
+  text removed with the page titles; Cancel back on delete confirmations; real dark mode (needs dark styles on
+  every page).
 
 ### Verified by the user in the browser
 - 2026-10-30, as reported by the user ("all worked"): receive-first Office Inbox, ADM receive + recorded approval,
@@ -290,22 +292,22 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
     ~~Dashboard month filters use `whereMonth('created_at')` in UTC~~ — **fixed 2026-11-05**: the dashboard and its
     reports filter by Manila month bounds (`periodQuery()`, `completedWithin()`). The stored mix itself is unchanged.
 
-## 8. Next steps (suggested)
+## 8. Next steps (suggested, 2026-12-01)
 
-1. Commit the uncommitted 2026-10-30 work (§5) — the user said "not yet"; needs their OK. Before that, send one real
-   tracking-code email to see the seal in Gmail.
-2. Production readiness: permanent queue worker, public `APP_URL`, a real sender name in Email Settings (local
-   `MAIL_FROM_NAME` is "Laravel"), run all migrations, `ziggy:generate` + `npm run build`.
-3. ~~Security: private attachments (#1), remove `/register` (#3).~~ Done 2026-11-10.
-4. ~~FGD Phase 5: ADM delinquency tagging and the delayed-by-category view.~~ Built 2026-11-12 (not yet browser-tested).
-5. Commit the signing-authority change (2026-11-04) when the user says so.
-6. Cleanup: #10–#12, #14, `.gitignore` and tsconfig done 2026-11-10. Left: #13 (OpenAI call in the controller,
-   hard-coded model) and the 48 `vue-tsc` errors (#16).
-7. ~~Decide the timestamp convention (#19).~~ Done 2026-11-26: Manila time everywhere; run migration
-   `2026_11_26_000000_*` on every other environment.
-8. Later: ~~spreadsheet export of reports~~ (built 2026-11-12); paperless switch-on (test real PNPKI `.p12` files under OpenSSL 3 first).
+1. **Browser pass** of everything listed as not yet browser-tested in §5, as each role (Records, ADM, OCM,
+   Workstation staff, System Administrator). Priority: Manila-time dates on old documents, delinquency tagging,
+   Archive filters, toasts.
+2. **Production readiness:** permanent queue worker; public `APP_URL`; a real sender name in Email Settings (local
+   `MAIL_FROM_NAME` is "Laravel"); run all migrations (incl. `2026_11_26_*` once); `ziggy:generate` + `npm run build`;
+   send one real tracking-code email to see the seal in Gmail.
+3. **Archive:** decide whether to import the old DTS records ("Previous Archive"); add an index for `subject_matter`
+   searches once volume grows (the LIKE search has none).
+4. **Code quality:** #13 (OpenAI call in the controller, `gpt-4o-mini` hard-coded), the 48 `vue-tsc` errors (#16),
+   #4 (full `User` model shared to the browser), README/`composer.json` starter-kit names (#17).
+5. **Paperless switch-on** (later): test real PNPKI `.p12` files under OpenSSL 3 and check a signed PDF in a reader.
    With paperless (user decision 2026-11-04): department PNPKI signing in Process — the Department Head or an
    authorized signer (`users.can_sign_for_head`) signs with their own certificate + PIN; record `signed_for_head`.
+6. The held items in §5, when the user picks them up.
 
 ## 9. Decisions & assumptions
 
@@ -320,7 +322,7 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
 
 ## 10. Change log
 
-### 2026-12-01 — Archive: collapsible "More filters" (Claude Code, uncommitted)
+### 2026-12-01 — Archive: collapsible "More filters" (Claude Code, committed 67bb4d9)
 
 - `resources/js/pages/archive/Index.vue`: Keyword, Status, Search, More filters and Clear stay in one row. Office, the
   four type/method dropdowns, Source and Received From/To slide open under "More filters" (grid-row animation, off with
@@ -329,14 +331,14 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
   It does not remember open/closed between visits (by choice: the page starts compact).
 - Checks: ESLint ✅, Prettier ✅, `npm run build` ✅, `ArchiveSearchTest` 4 passed. Not browser-tested.
 
-### 2026-12-01 — Delinquency tag modal matches the other pages (Claude Code, uncommitted)
+### 2026-12-01 — Delinquency tag modal matches the other pages (Claude Code, committed a3144fe)
 
 - `resources/js/pages/delinquency/Index.vue`: the ADM tag dialog used the shadcn `Dialog`; it now uses the same modal as
   the registry pages (people/Index.vue): rounded card, bold title, X close, rounded field and emerald "Save Tag" button.
   It keeps `role="dialog"`, `aria-modal`, labelled title/description, Esc to close, and focuses the note on open.
 - Checks: ESLint ✅, Prettier ✅, `npm run build` ✅, `DelinquencyTagTest` 3 passed. Not browser-tested.
 
-### 2026-11-26 — Every timestamp stored in Manila time (Claude Code, uncommitted)
+### 2026-11-26 — Every timestamp stored in Manila time (Claude Code, committed 9827811)
 **Why:** user decision ("store everything in GMT+8"), resolving §7 #19. Before, `created_at`/`updated_at` were real
 UTC while workflow times were Manila wall-clock saved as if UTC, so every SLA/report calculation had to convert.
 **What changed:**
@@ -363,7 +365,7 @@ DB setting is needed. Existing `due_date`s set by Edit/Change category before to
 `created_at` and may be 8 h early (new ones are correct). The many explicit `now('Asia/Manila')` calls are now
 redundant but harmless and were left as they are. Other environments must run this migration exactly once.
 
-### 2026-11-20 — Archive: search every document, like the old DTS "Transaction" page (Claude Code, uncommitted)
+### 2026-11-20 — Archive: search every document, like the old DTS "Transaction" page (Claude Code, committed 225ab24)
 
 - **Why:** users search past documents the way the old DTS did. The existing "Transactions" tab stays the office
   inbox; the new tab is named **Archive** (user decision 2026-11-20), with all filters shown and combinable (user choice
@@ -382,7 +384,7 @@ redundant but harmless and were left as they are. Other environments must run th
   **Not browser-tested.** Open: no "Previous Archive" (old DTS data) import; LIKE search on `subject_matter` has no index,
   fine at current volume but watch it once the old 2,000+ records per year are in.
 
-### 2026-11-20 — Light mode only (Claude Code, uncommitted)
+### 2026-11-20 — Light mode only (Claude Code, committed 225ab24)
 - User: "Lock it to light mode for now." The starter kit's Settings → Appearance (Light / Dark / System, default
   System) only switched shadcn components; our pages have no `dark:` styles, so a PC in Windows dark mode got dark
   dialogs and inputs on light pages.
@@ -393,7 +395,7 @@ redundant but harmless and were left as they are. Other environments must run th
 - A real dark mode later means `dark:` styles on every page and the header, with contrast checks.
 - Checks: Pest **247 passed**; ESLint ✅; `npm run build` ✅. **Not browser-tested.**
 
-### 2026-11-20 — Page titles removed where the breadcrumb already names the page (Claude Code, uncommitted)
+### 2026-11-20 — Page titles removed where the breadcrumb already names the page (Claude Code, committed 225ab24)
 - User: the title + description at the top of Index pages repeats the header breadcrumb.
 - 12 pages now have only an `sr-only` `<h1>` (screen readers still get a page heading); their toolbars (search, Add
   buttons, Delinquency "As of" counts) moved to the right: ADM/OCM Approvals, Delinquency Monitor, Delivery Methods,
@@ -403,7 +405,7 @@ redundant but harmless and were left as they are. Other environments must run th
   Delinquency explanations) is no longer on screen.
 - Checks: ESLint ✅ (pages); `npm run build` ✅. **Not browser-tested.**
 
-### 2026-11-20 — Toasts: notyf → vue-sonner, one toast area for the whole app (Claude Code, uncommitted)
+### 2026-11-20 — Toasts: notyf → vue-sonner, one toast area for the whole app (Claude Code, committed 225ab24)
 - User: "Let's try" switching to vue-sonner with the clean-up.
 - Dependency: `vue-sonner` 2.0.9 added, `notyf` removed (net zero). Justification: shadcn-vue's own toast library,
   matching our `components/ui`. Toasts get title + detail, actions, promise states, stacking and pause on hover.
@@ -428,7 +430,7 @@ redundant but harmless and were left as they are. Other environments must run th
 - **Lockfile note:** `package-lock.json` already had uncommitted user changes; it now also has vue-sonner in and
   notyf out. A commit of this work needs `package.json` and `package-lock.json`.
 
-### 2026-11-20 — Header: PH time clock, processing-hours status, clearer account menu (Claude Code, uncommitted)
+### 2026-11-20 — Header: PH time clock, processing-hours status, clearer account menu (Claude Code, committed e53ceb6)
 - User: make the header clearer for non-technical users; add PH time with seconds left of the bell divider.
 - New `resources/js/components/PhTimeClock.vue`:
   - Shows time with seconds plus "Fri, Nov 20, 2026 · PH Time" (md+).
@@ -450,7 +452,7 @@ redundant but harmless and were left as they are. Other environments must run th
 - Checks (2026-11-20): Pest **245 passed**; Pint ✅; ESLint ✅; Prettier ✅ (PhTimeClock); `npm run build` ✅;
   `vue-tsc` shows only the pre-existing `page.props.auth is unknown` kind in the layout. **Not browser-tested.**
 
-### 2026-11-18 — User Management follows the FGD offices; PNPKI fields only with paperless (Claude Code, uncommitted)
+### 2026-11-18 — User Management follows the FGD offices; PNPKI fields only with paperless (Claude Code, committed dab5cdf)
 - User: "Fix it for now please" after a review against the FGD (slide 9 RBAC, paper-first decision).
 - New `app/Http/Requests/SaveUserRequest.php` (store + update; `UserController` no longer validates inline):
   - Department required for every role except `system_administrator`.
@@ -472,7 +474,7 @@ redundant but harmless and were left as they are. Other environments must run th
   `npm run build` ✅. `users/Index.vue` still has pre-existing Prettier violations (not reformatted).
   **Not browser-tested.**
 
-### 2026-11-16 — Sidebar: count badges, office card, active icon chip (Claude Code, uncommitted)
+### 2026-11-16 — Sidebar: count badges, office card, active icon chip (Claude Code, committed 20b1861)
 - User: "Let's try it" (badges + office card + colour touches; Administration grouping not done). Reference was the
   MIT-licensed Cleopatra template — ideas only, nothing copied.
 - **Counts:** new `app/Services/SidebarCountService.php`, shared as the **deferred** prop `sidebarCounts` (group
@@ -497,7 +499,7 @@ redundant but harmless and were left as they are. Other environments must run th
   AppSidebar. **Not browser-tested.**
 - Known limit: the monitor count checks delinquency per open document (2 queries each) every minute for ADM users.
 
-### 2026-11-16 — Dashboard polish (Claude Code, uncommitted)
+### 2026-11-16 — Dashboard polish (Claude Code, committed 20b1861)
 - User: "Go with that set for now, for the layout redesign hold it". Only `resources/js/pages/Dashboard.vue` changed.
 - Accessibility: the processing-times category select has a visible focus ring again (was `focus:ring-0`); alert
   cards and pipeline rows get a focus-visible ring; every new-tab link has screen-reader text "(opens … in a new tab)".
