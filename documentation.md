@@ -322,6 +322,28 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
 
 ## 10. Change log
 
+### 2026-12-01 — Paperless switched on locally for a City Mayor PNPKI trial (Claude Code, `.env` only)
+
+- **Why:** the user wants the paperless route working; only the City Mayor's PNPKI certificate is available.
+- **Certificate (public details only):** CN Gualberto Hermenegildo Andaya, City Government of San Fernando, La Union;
+  issuer DICT "Government Signing CA - G2"; valid 2025-05-15 to **2027-05-15**; key usage Digital Signature +
+  Non Repudiation. The `.p12` uses PBE SHA1 + 3DES (not the legacy RC2-40 that OpenSSL 3 refuses), so PHP's OpenSSL
+  3.0.11 should open it; not confirmed, since that needs the PIN (only the user enters it).
+- **Done:** `DMS_PAPERLESS_ENABLED=true` added to the local `.env` + `config:clear`. A duplicate `certs/` folder at the
+  project root (not git-ignored; byte-identical to `storage/app/certificates/`) was deleted at the user's request.
+  Intake still defaults to the paper route.
+- **Trial path (skips ADM, which has no certificate yet):** City Mayor account → Settings → Signing certificate: upload
+  the `.p12` + PIN (optionally the signature PNG). Records registers a **COM** document, Route **Paperless**, a **PDF**
+  scan, sent to **City Mayor (OCM)**. Mayor: OCM Approvals → Receive → Approve (place stamp, PIN). Check the signed
+  PDF's signature panel in Adobe Reader.
+- **Caution while on:** a paperless document sent to ADM needs the City Administrator's own certificate to approve.
+- **Stamp (user decision 2026-12-01):** the printed name stays as the certificate gives it ("Gualberto Hermenegildo
+  Andaya"); no code change. The e-signature PNG from `storage/app/certificates/` was saved as the City Mayor account's
+  signature image (local disk `signatures/`). An unsigned preview drawn with the app's own stamp code is at
+  `storage/app/test-documents/stamp-preview-unsigned.pdf` (git-ignored; marked "PREVIEW ONLY"). The test memo `paperless-trial-memo.pdf` in the same folder has no "APPROVED" label or stamp box: the approval
+  finds a blank area itself (AI suggestion checked against the page pixels, measured fallback).
+- Checks: 34 signing/approval tests passed (`--filter` paperless/PNPKI/certificate/stamp/Ocm). Not browser-tested.
+
 ### 2026-12-01 — Archive: collapsible "More filters" (Claude Code, committed 67bb4d9)
 
 - `resources/js/pages/archive/Index.vue`: Keyword, Status, Search, More filters and Clear stay in one row. Office, the
