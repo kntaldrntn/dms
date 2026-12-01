@@ -320,6 +320,13 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
 
 ## 10. Change log
 
+### 2026-12-01 — Delinquency tag modal matches the other pages (Claude Code, uncommitted)
+
+- `resources/js/pages/delinquency/Index.vue`: the ADM tag dialog used the shadcn `Dialog`; it now uses the same modal as
+  the registry pages (people/Index.vue): rounded card, bold title, X close, rounded field and emerald "Save Tag" button.
+  It keeps `role="dialog"`, `aria-modal`, labelled title/description, Esc to close, and focuses the note on open.
+- Checks: ESLint ✅, Prettier ✅, `npm run build` ✅, `DelinquencyTagTest` 3 passed. Not browser-tested.
+
 ### 2026-11-26 — Every timestamp stored in Manila time (Claude Code, uncommitted)
 **Why:** user decision ("store everything in GMT+8"), resolving §7 #19. Before, `created_at`/`updated_at` were real
 UTC while workflow times were Manila wall-clock saved as if UTC, so every SLA/report calculation had to convert.
