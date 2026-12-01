@@ -29,6 +29,11 @@ class PdfApprovalStampService
      */
     public function stamp(Document $document, User $signer, array $placement, array $office, string $pin): string
     {
+        // The approval form posts as form data, so the numbers arrive as strings; the page match below is strict.
+        $placement = [
+            'page' => (int) $placement['page'], 'x' => (float) $placement['x'], 'y' => (float) $placement['y'],
+            'width' => (float) $placement['width'], 'height' => (float) $placement['height'],
+        ];
         $signatureImage = $signer->signature_path && Storage::disk('local')->exists($signer->signature_path)
             ? Storage::disk('local')->path($signer->signature_path)
             : null;

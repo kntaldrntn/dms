@@ -39,6 +39,18 @@ test('AI stamp placements that run past the page edge are rejected', function ()
     ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonStructure(['error']);
 });
 
+test('an AI blank area larger than the stamp is shrunk to the standard stamp size, not rejected', function () {
+    OpenAI::fake([CreateResponse::fake([
+        'choices' => [['message' => ['role' => 'assistant', 'content' => '{"page":1,"x":80,"y":620,"width":840,"height":320}']]],
+    ])]);
+
+    $this->actingAs($this->mayor)->post(route('approvals.stamp-placement', $this->document), [
+        'thumbnails' => [UploadedFile::fake()->image('page-1.jpg')],
+        'pages' => [['page' => 1]],
+    ], ['Accept' => 'application/json'])->assertOk()
+        ->assertJsonPath('placement', ['page' => 1, 'x' => 80, 'y' => 620, 'width' => 300, 'height' => 105]);
+});
+
 test('OCM approval refuses a stamp that does not fit inside the page', function () {
     $ict = Department::create(['code' => 'CICTO', 'name' => 'ICT Office', 'state' => 1]);
     $this->actingAs($this->mayor)->postJson(route('ocm-approvals.approve', $this->document), [

@@ -91,6 +91,13 @@ class OcmApprovalController extends Controller
             if (! is_array($placement) || ! in_array((int) ($placement['page'] ?? 0), $allowedPages, true)) {
                 throw new \UnexpectedValueException('No suitable blank area was found.');
             }
+            // The model often returns the whole blank area; any part of it is blank too, so keep its top-left
+            // corner and use the standard stamp size (the same as the browser's measured fallback).
+            foreach (['width' => 300, 'height' => 105] as $side => $largest) {
+                if (is_numeric($placement[$side] ?? null)) {
+                    $placement[$side] = min((float) $placement[$side], $largest);
+                }
+            }
             validator(['stamp_placement' => $placement], ApproveOcmDocumentRequest::placementRules())
                 ->after(fn ($validator) => ApproveOcmDocumentRequest::ensureFitsOnPage($validator))
                 ->validate();

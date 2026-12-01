@@ -322,6 +322,42 @@ Disbursement Voucher, Project Proposal. Seeded by `DocumentTypeRulebookSeeder`, 
 
 ## 10. Change log
 
+### 2026-12-01 — Paperless approval: visible stamp was never drawn (Claude Code, uncommitted)
+
+- **First real PNPKI trial (user, City Mayor, C003196677):** the mayor's `.p12` opened under OpenSSL 3 at upload
+  (one later attempt had a wrong PIN: "mac verify failure"), and the approval produced
+  `signed-documents/C003196677-ocm-approved-20261201162405.pdf`, cryptographically signed (`/ByteRange`), but with
+  **no visible stamp**: no "Digitally Signed" text, and the signature widget at `[0 0 0 0]` on page 1.
+- **Cause:** `ApprovalDialog` posts with `forceFormData`, so `stamp_placement.page` arrives as the string "2";
+  `PdfApprovalStampService::stamp()` compared it strictly (`$pageNumber === $placement['page']`), so it drew nothing.
+  Tests sent integers, so none caught it. **Fix:** the placement is cast to numbers at the top of `stamp()`.
+- **Also:** every AI placement was rejected ("width must not be greater than 500"), so the measured fallback always
+  chose the spot. `findStampPlacement` now keeps the AI area's top-left and caps it at the standard stamp size
+  (300x105, the same as the fallback) instead of rejecting it.
+- **Tests:** `AdmApprovalTest` (placement posted as strings: the PDF text contains "Digitally Signed" and no 0x0 widget;
+  fails on the old code, passes now), `OcmStampPlacementTest` (oversized AI area shrunk). Full suite **258 passed
+  (2837 assertions)**; Pint ✅.
+- **Open:** C003196677's signed PDF stays as it is (approval done; trails are never rewritten). Approve a new test
+  document to see the stamp. Not yet re-tried with the real certificate after the fix.
+
+### 2026-12-01 — AI fill: tracking barcode read from the sticker's printed number (Claude Code, uncommitted)
+
+- **Symptom:** AI fill left Barcode empty on a 200 dpi scan (`C003196677` on a referral slip).
+- **Found (on the user's scan):** zxing decoded no barcode at any render scale, crop or format (each thin bar is only
+  about 2 px at 200 dpi). Page OCR read the printed number as `003196677` (no letter) in Node and `003196877` in the
+  browser (6 read as 8). The AI could not help: the referral-slip filter only passes From/Subject lines, and the
+  server only accepted one letter + 9 digits.
+- **Fix, no extra AI tokens (`resources/js/lib/intakeScan.ts`):** when the bars do not decode, words that look like
+  the sticker number (8+ digits) are cut out widened to the left, enlarged 3x, and re-read as one line of A-Z/0-9 at
+  four black-and-white levels; the number is used only when at least 3 of 4 readings agree. Doubtful stickers stay
+  empty for Records. The re-read runs after all page OCR (it changes the Tesseract worker's settings).
+  Barcode pattern widened to 1-2 letters + digits, 10 characters (old DTS `PR00048132`), here and in
+  `DocumentIntakeAnalyzer::barcode()` (AI fallback) + prompt line.
+- **Verified:** the real scan code bundled into a local test page in the built-in browser read `C003196677` in 3 of 3
+  runs (about 3.1 s per scan, unchanged). Tests: `DocumentAnalysisTest` +3 cases; full suite **256 passed (2831
+  assertions)**; ESLint, Prettier, Pint ✅; `npm run build` ✅. `vue-tsc` still reports the pre-existing pdf.js
+  `page.render({ canvasContext })` type error in this file (line unchanged from HEAD). Not tried on New Document itself.
+
 ### 2026-12-01 — White screen on every page: `ASSET_URL` pointed at `/public` (Claude Code, `.env` + rebuild only)
 
 - **Symptom:** every page blank. The HTML loaded, but CSS/JS were requested from `http://192.168.4.33:8000/public/build/...`

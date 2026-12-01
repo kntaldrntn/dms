@@ -10,6 +10,7 @@ use App\Services\SigningCertificateService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Smalot\PdfParser\Parser;
 
 beforeEach(function () {
     // Inside working hours: approval routes use the working_hours middleware.
@@ -185,6 +186,19 @@ test('a paperless approval is signed with the City Administrator own certificate
     expect($signed)->toStartWith('%PDF')->toContain('/ByteRange')->toContain('/Type /Sig');
     // OCM will stamp (and measure placement on) this ADM-signed PDF, not the original scan.
     expect($this->document->fresh()->stampSourceUrl())->toBe(route('documents.signed-pdf', $this->document));
+});
+
+test('the visible stamp is drawn when the browser posts the placement as form data (strings)', function () {
+    paperlessAtAdm($this);
+    $asFormData = array_map('strval', STAMP);
+
+    approveAtAdm($this, ['target' => 'ocm', 'stamp_placement' => $asFormData, 'certificate_pin' => '2468'])->assertSessionHasNoErrors();
+
+    $approval = DocumentTrail::where('document_id', $this->document->id)->where('released_action', 'Approved by City Administrator')->firstOrFail();
+    $signed = Storage::disk('local')->get($approval->signed_file_path);
+    expect((new Parser)->parseContent($signed)->getText())->toContain('Digitally Signed');
+    // The signature widget sits where the stamp is drawn, not in a 0x0 box.
+    expect($signed)->not->toMatch('/\/Rect \[0 0 0 0\]/');
 });
 
 test('without a signature image the PNPKI signature still signs, with a text-only stamp', function () {
